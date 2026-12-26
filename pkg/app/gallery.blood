@@ -433,7 +433,7 @@ fn BoardView.ask_photos(mut v: BoardView, look: Look) needs { sk.Lib } {
                 // of those asked for in every frame, each would be too coarse again before it is there.
                 let soon: Option<u32> = if model.intersects(r, look.next) { render.image_edge_for(across.to_f32() * look.next_scale, size, most_w) } else { .None }
                 // Of the one that is being zoomed in to that is all of it: with a size for each stretch of the way the last came late.
-                if look.into is .Some(p) && r.contains(p) && (soon ?? 0) > render.IMAGE_EDGES[1] {
+                if look.into is .Some(p) && r.contains(p) && soon.is_some() {
                     edge = render.image_edge_for(std.f32.MAX, size, most_w)
                     first = true
                 } else if v.gallery.sharp.under_way(id) is .Some(coming) { edge = .Some(coming) }

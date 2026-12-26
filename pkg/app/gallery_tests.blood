@@ -217,8 +217,9 @@ test "a large picture is unpacked once, whole, and then nothing is missing anywh
         let _ = settle(mut v, mut frames, look_at(0.0, -1.0, 300.0, 5.0, 1.0))
         let made = photo_counts(v).made
         // All of it already while the camera is on its way to it.
+        // It is not even twice as large yet as its tile.
         let way = look_at(0.0, -1.0, 300.0, 5.0, 1.0)
-        let _ = settle(mut v, mut frames, Look { fast: true, next_scale: 5.0, into: .Some(model.Point.new(130.0, 1.0)), ..way })
+        let _ = settle(mut v, mut frames, Look { fast: true, next_scale: 1.4, into: .Some(model.Point.new(130.0, 1.0)), ..way })
         assert v.gallery.sharp.edge("photo-0") == .Some(6000)
         for x in [120.0f64, 0.0, 240.0] {
             let _ = settle(mut v, mut frames, look_at(x, -1.0, 60.0, 5.0, 40.0))
