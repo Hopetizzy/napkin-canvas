@@ -17,7 +17,7 @@ pub enum CursorIcon {
 }
 
 pub fn set_cursor(icon: CursorIcon) needs { Sys } {
-    if std.os.target() is .Linux {
+    if !(std.os.target() is .MacOs) {
         Win.cursor(match icon {
             .Default => 0
             .Pointer => 1

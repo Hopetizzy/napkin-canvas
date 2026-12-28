@@ -58,7 +58,7 @@ fn words(error: mac.Obj) -> str needs { mac.Metal } {
 
 pub fn new_device() -> u64 needs { mac.Metal } {
     if std.os.target() is .MacOs { return mac.number(move mac.Metal.device()) }
-    if std.os.target() is .Linux { return mac.Metal.vk_device() }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_device() }
     0
 }
 
@@ -67,7 +67,7 @@ pub fn new_queue(device: u64) -> u64 needs { mac.Metal } {
         let Some(d) = mac.object(device) else { return 0 }
         return mac.number(move mac.Metal.find_own(d, sel(c"newCommandQueue")))
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_queue(device) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_queue(device) }
     0
 }
 
@@ -91,7 +91,7 @@ pub fn new_library(device: u64, source: str, mut why: str) -> u64 needs { mac.Me
 
 /// Programs that are compiled already, as `gpu` has them for Linux. Only there.
 pub fn new_library_of_words(device: u64, words: [u32]) -> u64 needs { mac.Metal } {
-    if std.os.target() is .Linux { return mac.Metal.vk_library(device, words, words.len()) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_library(device, words, words.len()) }
     0
 }
 
@@ -102,7 +102,7 @@ pub fn new_pipeline(library: u64, vertex: str, fragment: str, format: u32, blend
         defer mac.Metal.pool_pop(pool)
         return pipeline_of(l, vertex, fragment, format, blend) ?? 0
     }
-    if std.os.target() is .Linux {
+    if !(std.os.target() is .MacOs) {
         let (v, f) = (std.bytes.of_str(vertex), std.bytes.of_str(fragment))
         return mac.Metal.vk_pipeline(library, v, v.len(), f, f.len(), format, blend)
     }
@@ -157,7 +157,7 @@ pub fn new_buffer(device: u64, bytes: u64) -> u64 needs { mac.Metal } {
             move mac.Metal.find_own_u64_u64(d, sel(c"newBufferWithLength:options:"), bytes, shared_and_write_combined),
         )
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_buffer(device, bytes) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_buffer(device, bytes) }
     0
 }
 
@@ -168,7 +168,7 @@ pub fn room(buffer: u64) -> Option<mac.Room> needs { mac.Metal } {
         let start = mac.Metal.addr_of(b, sel(c"contents"))?
         return .Some(mac.room_of(start, mac.Metal.u64_of(b, sel(c"length"))))
     }
-    if std.os.target() is .Linux {
+    if !(std.os.target() is .MacOs) {
         let bytes: u64 = 0
         let start = mac.Metal.vk_room(buffer, mut bytes)?
         return .Some(mac.room_of(start, bytes))
@@ -207,7 +207,7 @@ pub fn new_texture(device: u64, format: u32, w: u32, h: u32, mips: u32, target: 
         mac.Metal.send_u64(t, sel(c"setStorageMode:"), storage)
         return mac.number(move mac.Metal.find_own_obj(d, sel(c"newTextureWithDescriptor:"), t))
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_texture(device, format, w, h, mips, target) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_texture(device, format, w, h, mips, target) }
     0
 }
 
@@ -234,7 +234,7 @@ pub fn write_texture(texture: u64, x: u32, y: u32, w: u32, h: u32, bytes: [u8]) 
         )
         return 1
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_write(texture, x, y, w, h, bytes, bytes.len()) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_write(texture, x, y, w, h, bytes, bytes.len()) }
     0
 }
 
@@ -263,7 +263,7 @@ pub fn write_words(texture: u64, w: u32, h: u32, words: [u32]) -> u32 needs { ma
         mac.Metal.replace_words(t, sel(c"replaceRegion:mipmapLevel:withBytes:bytesPerRow:"), part, 0, words, w.to_u64() * 4)
         return 1
     }
-    if std.os.target() is .Linux {
+    if !(std.os.target() is .MacOs) {
         return if words.len() == w.to_u64() * h.to_u64() { mac.Metal.vk_write_words(texture, 0, 0, w, h, words, words.len() * 4) } else { 0 }
     }
     0
@@ -285,7 +285,7 @@ pub fn read_texture(texture: u64, x: u32, y: u32, w: u32, h: u32, mut out: [u8])
         }
         return 1
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_read(texture, x, y, w, h, mut out, out.len()) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_read(texture, x, y, w, h, mut out, out.len()) }
     0
 }
 
@@ -324,14 +324,14 @@ priv fn copied(t: mac.Obj, x: u32, y: u32, w: u32, h: u32, row: u64) -> Option<m
 
 pub fn free(object: u64) needs { mac.Metal } {
     if std.os.target() is .MacOs { if mac.object(object) is .Some(o) { mac.Metal.release(o) } }
-    if std.os.target() is .Linux { mac.Metal.vk_free(object) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_free(object) }
 }
 
 /// Whether the graphics card went away and took the device with all that was made on it, as `object` was. On Linux the
 /// window has another one with the next frame; a Mac keeps its own.
-pub fn is_lost(object: u64) -> bool needs { mac.Metal } { std.os.target() is .Linux && mac.Metal.vk_is_lost(object) }
+pub fn is_lost(object: u64) -> bool needs { mac.Metal } { !(std.os.target() is .MacOs) && mac.Metal.vk_is_lost(object) }
 /// Has the device fail as if that happened, for tests. Only on Linux.
-pub fn lose(device: u64) needs { mac.Metal } { if std.os.target() is .Linux { mac.Metal.vk_lose(device) } }
+pub fn lose(device: u64) needs { mac.Metal } { if !(std.os.target() is .MacOs) { mac.Metal.vk_lose(device) } }
 
 /// The longest side of a texture.
 pub fn max_size(device: u64) -> u32 needs { mac.Metal } {
@@ -342,7 +342,7 @@ pub fn max_size(device: u64) -> u32 needs { mac.Metal } {
             || mac.Metal.ask_i64(d, sel(c"supportsFamily:"), mac2)
         return if large { 16384 } else { 8192 }
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_max_size(device) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_max_size(device) }
     0
 }
 
@@ -351,7 +351,7 @@ pub fn memory(device: u64) -> u64 needs { mac.Metal } {
     if std.os.target() is .MacOs {
         if mac.object(device) is .Some(d) { return mac.Metal.u64_of(d, sel(c"currentAllocatedSize")) }
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_memory(device) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_memory(device) }
     0
 }
 
@@ -362,7 +362,7 @@ pub fn new_commands(queue: u64) -> u64 needs { mac.Metal } {
         defer mac.Metal.pool_pop(pool)
         return kept(mac.Metal.find(q, sel(c"commandBuffer")))
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_commands(queue) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_commands(queue) }
     0
 }
 
@@ -391,7 +391,7 @@ pub fn new_pass(
         mac.Metal.send_color(c, sel(c"setClearColor:"), mac.ClearColor { r, g, b, a })
         return kept(mac.Metal.find_obj(into, sel(c"renderCommandEncoderWithDescriptor:"), d))
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_pass(commands, target, clear, r, g, b, a) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_pass(commands, target, clear, r, g, b, a) }
     0
 }
 
@@ -400,7 +400,7 @@ pub fn pipeline(pass: u64, pipeline: u64) needs { mac.Metal } {
         let (Some(e), Some(p)) = (mac.object(pass), mac.object(pipeline)) else { return }
         mac.Metal.send_obj(e, sel(c"setRenderPipelineState:"), p)
     }
-    if std.os.target() is .Linux { mac.Metal.vk_use_pipeline(pass, pipeline) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_use_pipeline(pass, pipeline) }
 }
 
 pub fn buffer(pass: u64, buffer: u64, at: u64, slot: u32) needs { mac.Metal } {
@@ -409,7 +409,7 @@ pub fn buffer(pass: u64, buffer: u64, at: u64, slot: u32) needs { mac.Metal } {
         mac.Metal.send_obj_u64_u64(e, sel(c"setVertexBuffer:offset:atIndex:"), b, at, slot.to_u64())
         mac.Metal.send_obj_u64_u64(e, sel(c"setFragmentBuffer:offset:atIndex:"), b, at, slot.to_u64())
     }
-    if std.os.target() is .Linux { mac.Metal.vk_use_buffer(pass, buffer, at, slot) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_use_buffer(pass, buffer, at, slot) }
 }
 
 /// Up to 4 KB, copied into the pass itself.
@@ -419,7 +419,7 @@ pub fn small(pass: u64, bytes: [u8], slot: u32) needs { mac.Metal } {
         mac.Metal.send_bytes(e, sel(c"setVertexBytes:length:atIndex:"), bytes, bytes.len(), slot.to_u64())
         mac.Metal.send_bytes(e, sel(c"setFragmentBytes:length:atIndex:"), bytes, bytes.len(), slot.to_u64())
     }
-    if std.os.target() is .Linux { mac.Metal.vk_small(pass, bytes, bytes.len(), slot) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_small(pass, bytes, bytes.len(), slot) }
 }
 
 pub fn texture(pass: u64, texture: u64, slot: u32) needs { mac.Metal } {
@@ -427,7 +427,7 @@ pub fn texture(pass: u64, texture: u64, slot: u32) needs { mac.Metal } {
         let (Some(e), Some(t)) = (mac.object(pass), mac.object(texture)) else { return }
         mac.Metal.send_obj_u64(e, sel(c"setFragmentTexture:atIndex:"), t, slot.to_u64())
     }
-    if std.os.target() is .Linux { mac.Metal.vk_use_texture(pass, texture, slot) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_use_texture(pass, texture, slot) }
 }
 
 /// `count` instances of four corners.
@@ -446,7 +446,7 @@ pub fn quads(pass: u64, first: u32, count: u32) needs { mac.Metal } {
             first.to_u64(),
         )
     }
-    if std.os.target() is .Linux { mac.Metal.vk_quads(pass, first, count) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_quads(pass, first, count) }
 }
 
 pub fn end_pass(pass: u64) needs { mac.Metal } {
@@ -457,7 +457,7 @@ pub fn end_pass(pass: u64) needs { mac.Metal } {
         mac.Metal.release(e)
         mac.Metal.pool_pop(pool)
     }
-    if std.os.target() is .Linux { mac.Metal.vk_end_pass(pass) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_end_pass(pass) }
 }
 
 pub fn make_mips(commands: u64, texture: u64) needs { mac.Metal } {
@@ -471,7 +471,7 @@ pub fn make_mips(commands: u64, texture: u64) needs { mac.Metal } {
             mac.Metal.send(e, sel(c"endEncoding"))
         }
     }
-    if std.os.target() is .Linux { mac.Metal.vk_make_mips(commands, texture) }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_make_mips(commands, texture) }
 }
 
 /// Copies a whole texture onto another of the same size and format, without a shader. 0 when Metal cannot.
@@ -489,16 +489,16 @@ pub fn copy_whole(commands: u64, from: u64, to: u64) -> u32 needs { mac.Metal } 
         mac.Metal.send(e, sel(c"endEncoding"))
         return 1
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_copy_whole(commands, from, to) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_copy_whole(commands, from, to) }
     0
 }
 
 pub fn commit(commands: u64) needs { mac.Metal } {
-    if std.os.target() is .Linux { mac.Metal.vk_commit(commands) } else { tell(commands, c"commit") }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_commit(commands) } else { tell(commands, c"commit") }
 }
 
 pub fn wait(commands: u64) needs { mac.Metal } {
-    if std.os.target() is .Linux { mac.Metal.vk_wait(commands) } else { tell(commands, c"waitUntilCompleted") }
+    if !(std.os.target() is .MacOs) { mac.Metal.vk_wait(commands) } else { tell(commands, c"waitUntilCompleted") }
 }
 
 priv fn tell(commands: u64, what: std.ffi.CStr) needs { mac.Metal } {
@@ -524,7 +524,7 @@ pub fn state(commands: u64) -> u32 needs { mac.Metal } {
             _ => 0
         }
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_state(commands) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_state(commands) }
     2
 }
 
@@ -535,6 +535,6 @@ pub fn time_ns(commands: u64) -> u64 needs { mac.Metal } {
         let seconds = mac.Metal.real_of(c, sel(c"GPUEndTime")).it - mac.Metal.real_of(c, sel(c"GPUStartTime")).it
         return (seconds.max(0.0) * 1e9).to_u64()
     }
-    if std.os.target() is .Linux { return mac.Metal.vk_time_ns(commands) }
+    if !(std.os.target() is .MacOs) { return mac.Metal.vk_time_ns(commands) }
     0
 }

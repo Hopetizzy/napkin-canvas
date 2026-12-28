@@ -11,5 +11,9 @@ Package {
         }
         // They open the system's libraries themselves, by name.
         linux: Link { c_sources: ["native/vulkan.c", "native/window.c", "native/desktop.c"] }
+        windows: Link {
+            c_sources: ["native/vulkan.c", "native/win32_window.c"]
+            libs: ["user32", "gdi32", "shell32", "ole32", "imm32", "advapi32"]
+        }
     }
 }

@@ -18,35 +18,35 @@ pub struct Said {
 
 /// Main thread only.
 pub extern service Win {
-    @target(os: "linux") fn open(wanted: Wanted, @ptr title: [u8], len: u64) -> u32 = "nkw_open"
-    @target(os: "linux") fn can_open() -> u32 = "nkw_can_open"
-    @target(os: "linux") fn close() = "nkw_close"
-    @target(os: "linux") fn next(timeout_ns: u64, mut out: Said) -> u32 = "nkw_next"
-    @target(os: "linux") fn text(@ptr mut out: [u8], len: u64) = "nkw_text"
-    @target(os: "linux") fn push(said: Said, @ptr text: [u8], len: u64) = "nkw_push"
-    @target(os: "linux") fn redraw() = "nkw_request_redraw"
-    @target(os: "linux") fn rate() -> f64 = "nkw_refresh_rate"
-    @target(os: "linux") fn metrics(mut width: u32, mut height: u32) -> f64 = "nkw_metrics"
-    @target(os: "linux") fn id() -> u64 = "nkw_window_id"
-    @target(os: "linux") fn device() -> u64 = "nkw_device"
-    @target(os: "linux") fn queue() -> u64 = "nkw_queue"
-    @target(os: "linux") fn title(@ptr title: [u8], len: u64) = "nkw_set_title"
-    @target(os: "linux") fn theme(dark: u32) = "nkw_set_theme"
-    @target(os: "linux") fn system_dark() -> bool = "nkd_dark"
-    @target(os: "linux") fn is_full() -> u32 = "nkw_is_full"
-    @target(os: "linux") fn full(on: u32) = "nkw_set_full"
-    @target(os: "linux") fn focus() = "nkw_focus"
-    @target(os: "linux") fn ime(on: u32) = "nkw_set_ime"
-    @target(os: "linux") fn ime_spot(left: f64, bottom: f64) = "nkw_set_ime_spot"
-    @target(os: "linux") fn cursor(icon: u32) = "nkw_set_cursor"
-    @target(os: "linux") fn paste(what: u32, most: u64, mut len: u64) -> Option<Addr> = "nkw_paste"
-    @target(os: "linux") fn copy(what: u32, @ptr bytes: [u8], len: u64, @ptr text: [u8], text_len: u64) -> u32 = "nkw_copy"
-    @target(os: "linux") fn use_clipboard(@ptr name: [u8]) = "nkw_use_clipboard"
-    @target(os: "linux") fn ask(save: u32, @ptr title: [u8], @ptr dir: [u8], @ptr name: [u8]) -> u64 = "nkw_ask"
-    @target(os: "linux") fn next_frame(mut width: u32, mut height: u32) -> u64 = "nkw_next_frame"
-    @target(os: "linux") fn show_frame() = "nkw_show_frame"
-    @target(os: "linux") fn local_time(@ptr mut out: [u8], most: u64) -> u64 = "nkw_local_time"
-    @target(os: "linux") fn load(@ptr mut out: [u8], from: Addr, bytes: u64) -> Addr = "memcpy"
+    @target(os: "linux", os: "windows") fn open(wanted: Wanted, @ptr title: [u8], len: u64) -> u32 = "nkw_open"
+    @target(os: "linux", os: "windows") fn can_open() -> u32 = "nkw_can_open"
+    @target(os: "linux", os: "windows") fn close() = "nkw_close"
+    @target(os: "linux", os: "windows") fn next(timeout_ns: u64, mut out: Said) -> u32 = "nkw_next"
+    @target(os: "linux", os: "windows") fn text(@ptr mut out: [u8], len: u64) = "nkw_text"
+    @target(os: "linux", os: "windows") fn push(said: Said, @ptr text: [u8], len: u64) = "nkw_push"
+    @target(os: "linux", os: "windows") fn redraw() = "nkw_request_redraw"
+    @target(os: "linux", os: "windows") fn rate() -> f64 = "nkw_refresh_rate"
+    @target(os: "linux", os: "windows") fn metrics(mut width: u32, mut height: u32) -> f64 = "nkw_metrics"
+    @target(os: "linux", os: "windows") fn id() -> u64 = "nkw_window_id"
+    @target(os: "linux", os: "windows") fn device() -> u64 = "nkw_device"
+    @target(os: "linux", os: "windows") fn queue() -> u64 = "nkw_queue"
+    @target(os: "linux", os: "windows") fn title(@ptr title: [u8], len: u64) = "nkw_set_title"
+    @target(os: "linux", os: "windows") fn theme(dark: u32) = "nkw_set_theme"
+    @target(os: "linux", os: "windows") fn system_dark() -> bool = "nkd_dark"
+    @target(os: "linux", os: "windows") fn is_full() -> u32 = "nkw_is_full"
+    @target(os: "linux", os: "windows") fn full(on: u32) = "nkw_set_full"
+    @target(os: "linux", os: "windows") fn focus() = "nkw_focus"
+    @target(os: "linux", os: "windows") fn ime(on: u32) = "nkw_set_ime"
+    @target(os: "linux", os: "windows") fn ime_spot(left: f64, bottom: f64) = "nkw_set_ime_spot"
+    @target(os: "linux", os: "windows") fn cursor(icon: u32) = "nkw_set_cursor"
+    @target(os: "linux", os: "windows") fn paste(what: u32, most: u64, mut len: u64) -> Option<Addr> = "nkw_paste"
+    @target(os: "linux", os: "windows") fn copy(what: u32, @ptr bytes: [u8], len: u64, @ptr text: [u8], text_len: u64) -> u32 = "nkw_copy"
+    @target(os: "linux", os: "windows") fn use_clipboard(@ptr name: [u8]) = "nkw_use_clipboard"
+    @target(os: "linux", os: "windows") fn ask(save: u32, @ptr title: [u8], @ptr dir: [u8], @ptr name: [u8]) -> u64 = "nkw_ask"
+    @target(os: "linux", os: "windows") fn next_frame(mut width: u32, mut height: u32) -> u64 = "nkw_next_frame"
+    @target(os: "linux", os: "windows") fn show_frame() = "nkw_show_frame"
+    @target(os: "linux", os: "windows") fn local_time(@ptr mut out: [u8], most: u64) -> u64 = "nkw_local_time"
+    @target(os: "linux", os: "windows") fn load(@ptr mut out: [u8], from: Addr, bytes: u64) -> Addr = "memcpy"
 }
 
 // ---- What is copied
@@ -60,7 +60,7 @@ priv const TOO_LARGE: u64 = 18_446_744_073_709_551_615
 
 /// `Err` when it has more than `most` bytes.
 fn pasted(what: u32, most: u64) -> Result<Option<Vec<u8>>, ()> needs { Win } {
-    if !(std.os.target() is .Linux) { return .Ok(.None) }
+    if std.os.target() is .MacOs { return .Ok(.None) }
     let len: u64 = 0
     let from = Win.paste(what, most, mut len)
     if len == TOO_LARGE { return .Err(()) }
@@ -76,7 +76,7 @@ fn pasted_text(what: u32) -> Option<str> needs { Win } {
     }
 }
 fn copy_linux(what: u32, bytes: [u8], text: str) -> bool needs { Win } {
-    if !(std.os.target() is .Linux) { return false }
+    if std.os.target() is .MacOs { return false }
     let other = std.bytes.of_str(text)
     Win.copy(what, bytes, bytes.len(), other, other.len()) != 0
 }
@@ -84,7 +84,7 @@ fn copy_linux(what: u32, bytes: [u8], text: str) -> bool needs { Win } {
 // ---- Dialogs
 
 fn ask_portal(save: bool, title: str, dir: str, name: str) -> Option<u64> needs { Win } {
-    if !(std.os.target() is .Linux) { return .None }
+    if std.os.target() is .MacOs { return .None }
     let token = Win.ask(if save { 1 } else { 0 }, std.bytes.of_str("$title\0"), std.bytes.of_str("$dir\0"), std.bytes.of_str("$name\0"))
     if token != 0 { .Some(token) } else { .None }
 }
@@ -105,7 +105,7 @@ priv fn parts(bytes: [u8]) -> Vec<str> {
 }
 
 fn next_linux(timeout_ns: u64) -> Option<Event> needs { Win } {
-    if !(std.os.target() is .Linux) { return .None }
+    if std.os.target() is .MacOs { return .None }
     let said = Said {}
     if Win.next(timeout_ns, mut said) == 0 { return .None }
     let text = std.bytes.Bytes.zeroed(said.len)
@@ -192,7 +192,7 @@ priv const OPEN_ALREADY: u32 = 3
 priv const NOT_BUILT: u32 = 4
 
 fn open_linux(config: WindowConfig) needs { Win } fails { Error } {
-    if !(std.os.target() is .Linux) { fail .NotBuilt }
+    if std.os.target() is .MacOs { fail .NotBuilt }
     let (x, y) = config.position ?? (0.0, 0.0)
     let title = std.bytes.of_str(config.title)
     let how = Win.open(Wanted {

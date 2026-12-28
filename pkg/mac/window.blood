@@ -109,7 +109,7 @@ pub fn window_id() -> u64 needs { Sys } {
 }
 
 pub fn set_title(title: str) needs { Sys } {
-    if std.os.target() is .Linux { Win.title(std.bytes.of_str(title), title.len()) }
+    if !(std.os.target() is .MacOs) { Win.title(std.bytes.of_str(title), title.len()) }
     if std.os.target() is .MacOs {
         let Some(window) = the_window() else { return }
         let pool = Kit.pool_push()
@@ -120,7 +120,7 @@ pub fn set_title(title: str) needs { Sys } {
 
 /// Whether what the system draws of the window, and its panels, is dark or light.
 pub fn set_theme(theme: Theme) needs { Sys } {
-    if std.os.target() is .Linux { Win.theme(if theme == .Dark { 1 } else { 0 }) }
+    if !(std.os.target() is .MacOs) { Win.theme(if theme == .Dark { 1 } else { 0 }) }
     if std.os.target() is .MacOs {
         let Some(window) = the_window() else { return }
         let pool = Kit.pool_push()
@@ -151,7 +151,7 @@ pub fn set_title_bar(height: f64, taken: [(f64, f64, f64, f64)]) needs { Sys } {
 pub fn focus_window() needs { Sys } { if std.os.target() is .MacOs { focus() } else { Win.focus() } }
 
 pub fn set_fullscreen(on: bool) needs { Sys } {
-    if std.os.target() is .Linux { Win.full(if on { 1 } else { 0 }) }
+    if !(std.os.target() is .MacOs) { Win.full(if on { 1 } else { 0 }) }
     if std.os.target() is .MacOs {
         let Some(window) = the_window() else { return }
         if on != is_fullscreen() { Kit.send_opt(window, sel(c"toggleFullScreen:"), .None) }
@@ -188,7 +188,7 @@ fn theme_now() -> Theme needs { Sys } {
 /// Off (the default), keys arrive only as `KeyboardInput`. On, input methods compose through
 /// `Ime` events and the Character Viewer can insert.
 pub fn set_ime_allowed(allowed: bool) needs { Sys } {
-    if std.os.target() is .Linux { Win.ime(if allowed { 1 } else { 0 }) }
+    if !(std.os.target() is .MacOs) { Win.ime(if allowed { 1 } else { 0 }) }
     if std.os.target() is .MacOs {
         let (view, was, marked) = with_shell({ s => (s.view, s.ime_allowed, s.marked) })
         let Some(v) = view else { return }
@@ -209,7 +209,7 @@ pub fn set_ime_allowed(allowed: bool) needs { Sys } {
 
 /// Where the text being typed is, so the candidate window can sit under it. In points.
 pub fn set_ime_cursor_area(x: f64, y: f64, width: f64, height: f64) needs { Sys } {
-    if std.os.target() is .Linux { Win.ime_spot(x, y + height) }
+    if !(std.os.target() is .MacOs) { Win.ime_spot(x, y + height) }
     if std.os.target() is .MacOs {
         let Some(view) = with_shell({ s =>
             if s.view is .Some(_) { s.ime_rect = Rect { origin: Point { x, y }, size: Size { width, height } } }
@@ -284,7 +284,7 @@ priv fn take_drawable() -> Option<Drawable> needs { Sys } {
 
 /// Shows the frame after the work already on the queue.
 pub fn present() needs { Sys } {
-    if std.os.target() is .Linux { Win.show_frame() }
+    if !(std.os.target() is .MacOs) { Win.show_frame() }
     if std.os.target() is .MacOs {
         let (taken, commands) = with_shell({ s => (s.drawable.take(), s.commands) })
         let Some(drawable) = taken else { return }
@@ -346,7 +346,7 @@ pub fn use_pasteboard(name: str) needs { Sys } {
 }
 
 pub fn set_clipboard(text: str) -> bool needs { Sys } {
-    if std.os.target() is .Linux { return copy_linux(CLIP_TEXT, std.bytes.of_str(text), "") }
+    if !(std.os.target() is .MacOs) { return copy_linux(CLIP_TEXT, std.bytes.of_str(text), "") }
     if std.os.target() is .MacOs {
         let pool = Kit.pool_push()
         let board = clipboard()
@@ -361,7 +361,7 @@ pub fn set_clipboard(text: str) -> bool needs { Sys } {
 }
 
 pub fn clipboard_text() -> Option<str> needs { Sys } {
-    if std.os.target() is .Linux { return pasted_text(CLIP_TEXT) }
+    if !(std.os.target() is .MacOs) { return pasted_text(CLIP_TEXT) }
     if std.os.target() is .MacOs {
         let pool = Kit.pool_push()
         let found = Kit.find_obj(clipboard(), sel(c"stringForType:"), constant(Kit.type_string()))
@@ -378,7 +378,7 @@ priv const CARDS_KIND: str = "io.github.rassul-red.napkin-canvas.cards"
 /// Copies cards: `payload` is what `clipboard_napkin` gives back, and `fallback_text` what other programs paste, which
 /// is nothing when it is empty. Whatever is copied next, here or elsewhere, takes both away.
 pub fn set_clipboard_napkin(payload: str, fallback_text: str) -> bool needs { Sys } {
-    if std.os.target() is .Linux { return copy_linux(CLIP_CARDS, std.bytes.of_str(payload), fallback_text) }
+    if !(std.os.target() is .MacOs) { return copy_linux(CLIP_CARDS, std.bytes.of_str(payload), fallback_text) }
     if std.os.target() is .MacOs {
         let pool = Kit.pool_push()
         let board = clipboard()
@@ -395,7 +395,7 @@ pub fn set_clipboard_napkin(payload: str, fallback_text: str) -> bool needs { Sy
 
 /// The cards on the clipboard, while they are the last thing copied.
 pub fn clipboard_napkin() -> Option<str> needs { Sys } {
-    if std.os.target() is .Linux { return pasted_text(CLIP_CARDS) }
+    if !(std.os.target() is .MacOs) { return pasted_text(CLIP_CARDS) }
     if std.os.target() is .MacOs {
         let pool = Kit.pool_push()
         let found = Kit.find_obj(clipboard(), sel(c"stringForType:"), ns(CARDS_KIND))
@@ -409,7 +409,7 @@ pub fn clipboard_napkin() -> Option<str> needs { Sys } {
 /// The files copied in Finder, or in the file manager.
 pub fn clipboard_files() -> Vec<str> needs { Sys } {
     let out: Vec<str> = []
-    if std.os.target() is .Linux { if pasted(CLIP_FILES, 0) is .Ok(.Some(paths)) { return split_paths(paths) } }
+    if !(std.os.target() is .MacOs) { if pasted(CLIP_FILES, 0) is .Ok(.Some(paths)) { return split_paths(paths) } }
     if std.os.target() is .MacOs {
         let pool = Kit.pool_push()
         out = files_on(clipboard())
@@ -444,7 +444,7 @@ pub enum ClipboardPicture {
 /// The picture on the clipboard, unless its file has more than `most` bytes.
 pub fn clipboard_picture(most: u64) -> ClipboardPicture needs { Sys } {
     let out: ClipboardPicture = .None
-    if std.os.target() is .Linux {
+    if !(std.os.target() is .MacOs) {
         match pasted(CLIP_PNG, most) {
             .Ok(.Some(png)) => if !png.is_empty() { out = .Png(png) }
             .Ok(.None) => ()
@@ -483,7 +483,7 @@ pub fn clipboard_picture(most: u64) -> ClipboardPicture needs { Sys } {
 
 /// Copies a picture. `png` has the bytes of a PNG file.
 pub fn set_clipboard_png(png: [u8]) -> bool needs { Sys } {
-    if std.os.target() is .Linux { return copy_linux(CLIP_PNG, png, "") }
+    if !(std.os.target() is .MacOs) { return copy_linux(CLIP_PNG, png, "") }
     if std.os.target() is .MacOs {
         let pool = Kit.pool_push()
         let board = clipboard()
@@ -501,7 +501,7 @@ priv const MOST_PIXELS: i64 = 64 * 1024 * 1024
 
 /// Now, where the person is, for the name of a file: `2026-01-31-235959`.
 pub fn local_time() -> Option<str> needs { Sys } {
-    if std.os.target() is .Linux {
+    if !(std.os.target() is .MacOs) {
         let said = std.bytes.Bytes.zeroed(32)
         let n = Win.local_time(mut said.slice_mut(0, 32), 32)
         return if n == 0 { .None } else { .Some(std.bytes.Bytes.into_str_lossy(std.bytes.Bytes.from_vec(std.bytes.Bytes.into_vec(move said)[0..n].to_vec()))) }

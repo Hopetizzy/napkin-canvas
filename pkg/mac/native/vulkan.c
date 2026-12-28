@@ -1,21 +1,48 @@
 // Metal's calls of `metal.blood`, made with Vulkan 1.3. Objects are counted: what a command buffer uses lives until the
 // graphics card is done with it. Between command buffers every texture is ready to be read by shaders, those of the window
 // to be drawn into, so that nobody has to know who used one last.
-#ifdef __linux__
+#if defined(__linux__) || defined(_WIN32)
 #include "linux.h"
 #include "vk.h"
-#include <dlfcn.h>
-#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+typedef SRWLOCK pthread_mutex_t;
+#define PTHREAD_MUTEX_INITIALIZER SRWLOCK_INIT
+static inline int pthread_mutex_init(pthread_mutex_t* m, const void* attr) { (void)attr; InitializeSRWLock(m); return 0; }
+static inline int pthread_mutex_destroy(pthread_mutex_t* m) { (void)m; return 0; }
+static inline int pthread_mutex_lock(pthread_mutex_t* m) { AcquireSRWLockExclusive(m); return 0; }
+static inline int pthread_mutex_unlock(pthread_mutex_t* m) { ReleaseSRWLockExclusive(m); return 0; }
+#define VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR ((VkStructureType)1000009000)
+#define VK_KHR_WIN32_SURFACE_EXTENSION_NAME "VK_KHR_win32_surface"
+typedef VkFlags VkWin32SurfaceCreateFlagsKHR;
+typedef struct VkWin32SurfaceCreateInfoKHR {
+    VkStructureType sType;
+    const void* pNext;
+    VkWin32SurfaceCreateFlagsKHR flags;
+    HINSTANCE hinstance;
+    HWND hwnd;
+} VkWin32SurfaceCreateInfoKHR;
+typedef VkResult (VKAPI_PTR *PFN_vkCreateWin32SurfaceKHR)(VkInstance instance, const VkWin32SurfaceCreateInfoKHR* pCreateInfo, const VkAllocationCallbacks* pAllocator, VkSurfaceKHR* pSurface);
+#define NKV_SURFACE_EXT VK_KHR_WIN32_SURFACE_EXTENSION_NAME
+#define WINDOW_CALLS(X) \
+    X(vkCreateWin32SurfaceKHR) X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) X(vkGetPhysicalDeviceSurfaceFormatsKHR) \
+    X(vkGetPhysicalDeviceSurfaceSupportKHR)
+#else
+#include <dlfcn.h>
+#include <pthread.h>
+#define NKV_SURFACE_EXT "VK_KHR_xlib_surface"
+#define WINDOW_CALLS(X) \
+    X(vkCreateXlibSurfaceKHR) X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) X(vkGetPhysicalDeviceSurfaceFormatsKHR) \
+    X(vkGetPhysicalDeviceSurfaceSupportKHR)
+#endif
 
 #define INSTANCE_CALLS(X) \
     X(vkCreateDevice) X(vkDestroySurfaceKHR) X(vkEnumerateDeviceExtensionProperties) X(vkEnumeratePhysicalDevices) X(vkGetDeviceProcAddr) \
     X(vkGetPhysicalDeviceFeatures2) X(vkGetPhysicalDeviceMemoryProperties) X(vkGetPhysicalDeviceProperties) \
     X(vkGetPhysicalDeviceQueueFamilyProperties)
-#define WINDOW_CALLS(X) \
-    X(vkCreateXlibSurfaceKHR) X(vkGetPhysicalDeviceSurfaceCapabilitiesKHR) X(vkGetPhysicalDeviceSurfaceFormatsKHR) \
-    X(vkGetPhysicalDeviceSurfaceSupportKHR)
 #define DEVICE_CALLS(X) \
     X(vkAllocateCommandBuffers) X(vkAllocateMemory) X(vkBeginCommandBuffer) X(vkBindBufferMemory) X(vkBindImageMemory) X(vkCmdBeginRendering) \
     X(vkCmdBindPipeline) X(vkCmdBlitImage) X(vkCmdClearColorImage) X(vkCmdCopyBufferToImage) X(vkCmdCopyImage) X(vkCmdCopyImageToBuffer) \
@@ -436,9 +463,15 @@ static bool open_library(void) {
     // `shared_lock` is held
     if (vk.tried) return vk.it != VK_NULL_HANDLE;
     vk.tried = true;
+#ifdef _WIN32
+    HMODULE lib = LoadLibraryA("vulkan-1.dll");
+    if (!lib) return false;
+    vk.get = (PFN_vkGetInstanceProcAddr)GetProcAddress(lib, "vkGetInstanceProcAddr");
+#else
     void* lib = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
     if (!lib) return false;
     vk.get = (PFN_vkGetInstanceProcAddr)dlsym(lib, "vkGetInstanceProcAddr");
+#endif
     if (!vk.get) return false;
     PFN_vkCreateInstance create = (PFN_vkCreateInstance)vk.get(NULL, "vkCreateInstance");
     PFN_vkEnumerateInstanceVersion version = (PFN_vkEnumerateInstanceVersion)vk.get(NULL, "vkEnumerateInstanceVersion");
@@ -449,10 +482,10 @@ static bool open_library(void) {
         VkExtensionProperties* all = calloc(n, sizeof *all);
         if (all && list(NULL, &n, all) >= 0)
             for (uint32_t i = 0; i < n; i++)
-                found += !strcmp(all[i].extensionName, "VK_KHR_surface") || !strcmp(all[i].extensionName, "VK_KHR_xlib_surface");
+                found += !strcmp(all[i].extensionName, "VK_KHR_surface") || !strcmp(all[i].extensionName, NKV_SURFACE_EXT);
         free(all);
     }
-    const char* names[] = {"VK_KHR_surface", "VK_KHR_xlib_surface"};
+    const char* names[] = {"VK_KHR_surface", NKV_SURFACE_EXT};
     VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO, .pApplicationName = "napkin", .apiVersion = VK_API_VERSION_1_3};
     VkInstanceCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo = &app, .enabledExtensionCount = found == 2 ? 2 : 0, .ppEnabledExtensionNames = names};
@@ -1294,8 +1327,17 @@ bool nkv_attach(uint64_t device, void* display, unsigned long window) {
     Device* d = as(device, K_DEVICE);
     nkv_detach();
     if (!d || d->plain || !d->shows) return false;
+#ifdef _WIN32
+    VkWin32SurfaceCreateInfoKHR info = {
+        .sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,
+        .hinstance = (HINSTANCE)display,
+        .hwnd = (HWND)(uintptr_t)window,
+    };
+    if (vk.vkCreateWin32SurfaceKHR(vk.it, &info, NULL, &win.surface) != VK_SUCCESS) return false;
+#else
     VkXlibSurfaceCreateInfoKHR info = {.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR, .dpy = display, .window = window};
     if (vk.vkCreateXlibSurfaceKHR(vk.it, &info, NULL, &win.surface) != VK_SUCCESS) return false;
+#endif
     win.d = d;
     atomic_fetch_add(&d->o.refs, 1);
     VkBool32 can = VK_FALSE;

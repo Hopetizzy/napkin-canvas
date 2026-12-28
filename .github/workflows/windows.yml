@@ -1,0 +1,39 @@
+name: Windows Build
+
+on:
+  push:
+    branches: [windows-port, main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Blood compiler (Windows x86-64)
+        shell: pwsh
+        env:
+          BLOOD_VERSION: "0.0.19"
+        run: |
+          $url = "https://github.com/anomalyco/blood/releases/download/v$env:BLOOD_VERSION/blood-$env:BLOOD_VERSION-windows-x86_64.zip"
+          $zip = "$env:RUNNER_TEMP\blood.zip"
+          $dest = "$env:RUNNER_TEMP\blood"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath $dest -Force
+          $bin = Get-ChildItem -Path $dest -Recurse -Filter "blood.exe" | Select-Object -First 1
+          if (-not $bin) { throw "blood.exe not found in archive" }
+          "$($bin.DirectoryName)" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Build napkin.exe
+        shell: pwsh
+        run: .\scripts\build-windows.ps1
+
+      - name: Upload napkin.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: napkin-windows-x86_64
+          path: target/release/napkin.exe

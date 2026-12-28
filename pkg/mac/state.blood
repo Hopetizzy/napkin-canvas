@@ -242,7 +242,7 @@ pub fn on_wake(info: u64) needs { Sys } {
 /// Makes a waiting `next_event` return `Woken`. Callable from any thread; several calls before it
 /// is read make one event.
 pub fn wake() needs { Waker } {
-    if std.os.target() is .Linux { Waker.ring() }
+    if !(std.os.target() is .MacOs) { Waker.ring() }
     if std.os.target() is .MacOs {
         let at = match Waker.class(c"BmacState") {
             .Some(c) => Waker.extra(c)
@@ -266,6 +266,8 @@ pub fn wake() needs { Waker } {
 pub fn now_ns() -> u64 needs { Waker } {
     if std.os.target() is .MacOs {
         Waker.uptime(CLOCK_UPTIME_RAW)
+    } else if std.os.target() is .Windows {
+        Waker.now_win()
     } else {
         let t = TimeSpec { seconds: 0, nanos: 0 }
         let _ = Waker.clock(1, mut t)
