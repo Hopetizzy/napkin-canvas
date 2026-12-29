@@ -17,7 +17,7 @@ jobs:
       - name: Install Blood compiler (Windows x86-64)
         shell: pwsh
         env:
-          BLOOD_VERSION: "0.0.19"
+          BLOOD_VERSION: "0.0.21"
         run: |
           $url = "https://github.com/anomalyco/blood/releases/download/v$env:BLOOD_VERSION/blood-$env:BLOOD_VERSION-windows-x86_64.zip"
           $zip = "$env:RUNNER_TEMP\blood.zip"

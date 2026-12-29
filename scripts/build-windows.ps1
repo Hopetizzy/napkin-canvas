@@ -10,7 +10,7 @@ if (Test-Path $BloodBin) {
 }
 
 if (-not (Get-Command blood -ErrorAction SilentlyContinue)) {
-    Write-Error "Blood is not installed. Download blood-0.0.19-windows-x86_64.zip (or newer) from https://github.com/anomalyco/blood/releases and add it to PATH."
+    Write-Error "Blood is not installed. Download blood-0.0.21-windows-x86_64.zip (or newer) from https://github.com/anomalyco/blood/releases and add it to PATH."
     exit 1
 }
 
